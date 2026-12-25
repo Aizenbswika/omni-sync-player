@@ -35,13 +35,20 @@ jobs:
           unzip -oq /tmp/gradle.zip -d /tmp/gradle
           GRADLE_BIN=$(find /tmp/gradle -name gradle -type f | head -n 1)
           "$GRADLE_BIN" clean assembleDebug --no-daemon --console=plain
-          ls -lh app/build/outputs/apk/debug/
+          APK_SRC=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          cp "$APK_SRC" /tmp/omni-sync-v03.apk
+          ls -lh /tmp/omni-sync-v03.apk
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: omni-sync-v03-apk
+          path: /tmp/omni-sync-v03.apk
+          if-no-files-found: error
       - name: Publish Fresh APK to Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -e
-          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
           gh release delete nightly-debug -y || true
           git push origin :refs/tags/nightly-debug || true
-          gh release create nightly-debug "$APK_PATH" --title "OmniSync v0.3 Debug" --notes "Fresh clean build"
+          gh release create nightly-debug /tmp/omni-sync-v03.apk --title "OmniSync v0.3 Debug" --notes "Fresh build with v0.3 UI"
