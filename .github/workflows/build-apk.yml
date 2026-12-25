@@ -13,10 +13,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
       - uses: android-actions/setup-android@v3
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: |
+          set -e
+          rm -rf /tmp/gradle
+          mkdir -p /tmp/gradle
+          curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -oq /tmp/gradle.zip -d /tmp/gradle
+          ls -la /tmp/gradle
+          GRADLE_BIN=$(find /tmp/gradle -name gradle -type f | head -n 1)
+          echo "GRADLE_BIN=$GRADLE_BIN"
+          "$GRADLE_BIN" --version
+          "$GRADLE_BIN" assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: omni-sync-apk
