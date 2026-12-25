@@ -24,17 +24,20 @@ jobs:
           mv "$ANDROID_SDK_ROOT/cmdline-tools/cmdline-tools" "$ANDROID_SDK_ROOT/cmdline-tools/latest"
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "$ANDROID_SDK_ROOT/platform-tools" >> "$GITHUB_PATH"
       - name: Build Debug APK
         run: |
           set -e
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
           unzip -oq /tmp/gradle.zip -d /tmp/gradle
           GRADLE_BIN=$(find /tmp/gradle -name gradle -type f | head -n 1)
-          "$GRADLE_BIN" --version
-          "$GRADLE_BIN" assembleDebug --no-daemon --stacktrace
+          "$GRADLE_BIN" assembleDebug --no-daemon --console=plain | tee /tmp/gradle.log || {
+            echo "=== FAILURE SUMMARY ==="
+            grep -E "FAILURE:|What went wrong:|Execution failed for|Caused by:|Could not|Unresolved|e: " /tmp/gradle.log | tail -n 35
+            exit 1
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: omni-sync-apk
