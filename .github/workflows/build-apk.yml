@@ -16,9 +16,9 @@ jobs:
       - uses: android-actions/setup-android@v3
       - name: Build Debug APK
         run: |
-          gradle --version || true
-          curl -sSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
-          unzip -q /tmp/gradle.zip -d /tmp/gradle
+          set -e
+          curl -fsSL https://services.gradle.org/distributions/gradle-8.7-bin.zip -o /tmp/gradle.zip
+          unzip -oq /tmp/gradle.zip -d /tmp/gradle
           /tmp/gradle/gradle-8.7/bin/gradle wrapper --gradle-version 8.7 --no-daemon
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace
