@@ -28,30 +28,20 @@ jobs:
           yes | "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" --licenses >/dev/null
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
           echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-          echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
       - name: Build Debug APK
         run: |
           set -e
           curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.7-bin.zip
           unzip -oq /tmp/gradle.zip -d /tmp/gradle
           GRADLE_BIN=$(find /tmp/gradle -name gradle -type f | head -n 1)
-          "$GRADLE_BIN" assembleDebug --no-daemon --console=plain | tee /tmp/gradle.log || {
-            echo "=== FAILURE SUMMARY ==="
-            grep -E "FAILURE:|What went wrong:|Execution failed for|Caused by:|Could not|Unresolved|e: " /tmp/gradle.log | tail -n 35
-            exit 1
-          }
-          find app/build/outputs -type f -name "*.apk" -ls
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: omni-sync-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
-      - name: Publish APK to GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: nightly-debug
-          name: OmniSync Nightly Debug
-          files: app/build/outputs/apk/debug/*.apk
-          make_latest: true
+          "$GRADLE_BIN" clean assembleDebug --no-daemon --console=plain
+          ls -lh app/build/outputs/apk/debug/
+      - name: Publish Fresh APK to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          APK_PATH=$(find app/build/outputs/apk/debug -name "*.apk" | head -n 1)
+          gh release delete nightly-debug -y || true
+          git push origin :refs/tags/nightly-debug || true
+          gh release create nightly-debug "$APK_PATH" --title "OmniSync v0.3 Debug" --notes "Fresh clean build"
